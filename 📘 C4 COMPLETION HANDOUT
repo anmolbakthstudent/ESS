@@ -1,0 +1,174 @@
+📘 C4 COMPLETION HANDOUT
+Step Name
+C4 — Core apps refined — apps.py for each sub-app, empty models.py stubs
+
+Status
+✅ COMPLETE & VERIFIED
+
+What Was Built in C4
+Files Created (22)
+11 × apps.py (one per core sub-app):
+
+File	Class	verbose_name
+core/audit/apps.py	AuditConfig	Audit Log
+core/authentication/apps.py	AuthenticationConfig	Authentication
+core/forms_engine/apps.py	FormsEngineConfig	Forms Engine
+core/i18n/apps.py	I18nConfig	Internationalization
+core/licensing/apps.py	LicensingConfig	Licensing
+core/module_registry/apps.py	ModuleRegistryConfig	Module Registry
+core/notifications/apps.py	NotificationsConfig	Notifications
+core/rbac/apps.py	RbacConfig	RBAC
+core/sites/apps.py	SitesConfig	Sites
+core/theming/apps.py	ThemingConfig	Theming
+core/workflow/apps.py	WorkflowConfig	Workflow
+11 × models.py (empty stubs, docstring only):
+
+core/<sub>/models.py — each contains just """Models for core.<sub>."""
+
+Files Modified (1)
+File	Change
+config/settings/base.py	11 bare app refs → explicit AppConfig refs
+Files Created (backup — temporary)
+File	Purpose
+config/settings/base.py.bak	Backup before C3 edit (may already exist)
+config/settings/base.py.bak2	Backup before C4 INSTALLED_APPS edit
+(Both can be deleted in C5 or left; harmless.)
+
+Commands Run & Results (6 sub-steps)
+#	Sub-step	Result
+1	Audit core/* folder contents	11 sub-apps all __init__.py-only, no apps.py/models.py ✅
+2	Confirm core/apps.py shape	CoreConfig exists, matches pattern ✅
+3	Create 11 × apps.py	All 11 created correctly ✅
+4	Create 11 × models.py stubs	All 11 created correctly ✅
+5a	Update INSTALLED_APPS (first attempt)	Aborted — my count bug (-ne 10 should have been -ne 11) ❌
+5b	Update INSTALLED_APPS (retry)	OK: updated 11 lines — all 12 lines verified ✅
+6	Final verification (check + makemigrations + browser)	All passed ✅
+Fixes Applied
+My count-bug in the safety check (-ne 10 → -ne 11). The abort was correct behavior — it protected the file from being written with a mismatched expectation. No damage occurred. On retry with correct count, all 11 replacements applied cleanly.
+
+Lesson recorded: when a "safety gate" count is in a command, that count is part of the contract. Will triple-check arithmetic in future commands.
+
+What C4 Confirmed About the System
+App Structure — Fully Explicit
+INSTALLED_APPS now uses explicit AppConfig paths for all 12 core apps (parent + 11 sub-apps) plus AdminPortalConfig and ProfileConfig
+
+No bare module references remain (the "bare reference" note from C3 is now resolved)
+
+Each AppConfig has correct name + verbose_name → admin UI labels will display nicely
+
+Django Imports — Clean
+22 apps.py + models.py files all parse, all import, all load
+
+Zero import errors, zero duplicate labels, zero path typos
+
+Migration Engine — Still Clean
+makemigrations says "No changes detected" — confirms no accidental model definitions snuck in
+
+Ready for C5 (first real models)
+
+Django Admin — No Regressions
+/django-admin/ still loads
+
+root login still works
+
+Ready to accept real models in C5
+
+Architecture Now Live
+text
+Browser (Win11)
+   │
+   ├── http://localhost:8000/health/        → Django direct
+   ├── http://localhost:8000/django-admin/  → Django admin (✅)
+   └── http://localhost:8080/health/        → Nginx → Django
+   │
+   ▼
+┌─────────────┐    ┌──────────────────┐
+│ ess_web     │◄───┤ ess_nginx        │
+│ Django 5.0.9│    │ (port 80→8080)   │
+│ 12 AppConfig│    └──────────────────┘
+│ 11 empty    │
+│  models.py  │
+└──────┬──────┘
+       │
+       ▼
+┌──────────────────────┐
+│ ess_db               │
+│ PostgreSQL 16        │
+│ 10 tables (unchanged)│
+│ (healthy)            │
+└──────────────────────┘
+Metrics
+Metric	Value
+Sub-steps executed	6 (with 1 retry inside sub-step 5)
+Files created	22 (apps.py × 11, models.py × 11)
+Files modified	1 (settings/base.py)
+Backups created	1 new (base.py.bak2)
+Commands run	9 (including retries + verifications)
+Errors requiring retry	1 (my count bug in safety gate)
+Errors still unresolved	0
+Django apps now explicit	14 / 14 (12 core + 2 modules)
+Project progress	~12.5% (4 of 32 code steps)
+⚠️ Important Notes for Later Steps
+Backup files still on disk — base.py.bak and base.py.bak2. Neither is tracked by git if .gitignore is configured correctly. We'll verify in C5 and clean up if needed. They're your safety net if C5 goes sideways.
+
+The verbose_name strings will appear in /django-admin/ — for example, once models exist, you'll see sections labeled "Audit Log", "RBAC", etc. in the admin index. This is cosmetic but expected.
+
+models.py stubs are docstring-only — no from django.db import models import yet. When C5 adds the first model (Site), each app that needs models will get its own import line and model class. That's the C5–C6 work.
+
+INSTALLED_APPS order is unchanged — core.apps.CoreConfig still comes first, then the 11 sub-apps in the same alphabetical order as before, then AdminPortalConfig, then ProfileConfig. Django doesn't care about order for apps that don't depend on each other, but we preserved the original ordering to avoid surprises.
+
+No migrations generated yet — C5 will be the first step that produces a real migration file.
+
+Your frozen decisions remain intact — no licensing logic, no SU spec, no RBAC matrix, no auth flow changed. Only apps.py + models.py stubs + INSTALLED_APPS explicit refs.
+
+🎯 Next Step: C5
+C5 — Site + Department + Designation models + migrations + seed
+
+Per Part 6.1 of the continuation file, C5 will:
+
+Define Site model in core/sites/models.py:
+
+Fields per frozen Step 5 data model: code, name, site_type (HO/FAC/WH/LAB), is_active, created_at, updated_at
+
+Per-site employee prefix for auto-ID (per Topic A)
+
+Define Department model in core/sites/models.py:
+
+Fields: site FK, code, name, is_active, soft delete
+
+Define Designation model in core/sites/models.py:
+
+Fields: site FK, code, title, level, is_active
+
+Create admin.py for core/sites — register the 3 models in Django admin
+
+Generate migration — makemigrations sites → creates 0001_initial.py
+
+Apply migration — migrate → creates 3 new tables in PostgreSQL
+
+Seed data — create the 4 sites (HO, FAC, WH, LAB) + a starter set of departments + designations via a data migration or management command
+
+Verify — psql \dt, Django admin shows 4 sites, etc.
+
+C5 will NOT do
+No User / Employee / Role / Permission models (those are C6–C7)
+
+No auth flow, no login, no session logic (C7–C8)
+
+No licensing models (C11)
+
+No SU URL (C13)
+
+No views/templates/URLs (C10+)
+
+C5 is just 3 tables + 3 model classes + admin registration + seed data. It's the first "real data" step.
+
+I'll present the C5 plan in the next message for your approval before any commands. Ready to proceed?
+
+Progress Tracker:
+
+Current Step: C4 → ✅ COMPLETE
+
+Next Step: C5 (pending your confirmation)
+
+Completed: C1, C2, C3, C4
