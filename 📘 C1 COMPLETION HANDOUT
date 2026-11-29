@@ -1,0 +1,178 @@
+📘 C1 COMPLETION HANDOUT
+Step: C1 — Docker + Project Skeleton
+Status: ✅ COMPLETE & VERIFIED
+Date: 2026-11-29
+Phase: 1 of Phase 1 (C1 of C32)
+
+📋 What Was Built in C1
+Files Created (28 files total)
+Root files (8):
+
+File	Size	Purpose
+.gitignore	378 B	Git exclusions
+.env.example	586 B	Environment template
+.env	586 B	Actual env (copied from example)
+Dockerfile	815 B	Python 3.12 + Django image
+docker-compose.yml	1189 B → updated	3 services: db, web, nginx
+nginx.conf	535 B	Reverse proxy config
+manage.py	686 B	Django entry point
+README.md	984 B	Project overview
+Requirements (2):
+
+File	Size
+requirements/base.txt	126 B
+requirements/dev.txt	66 B
+Config (9):
+
+File	Size
+config/__init__.py	16 B
+config/urls.py	655 B
+config/wsgi.py	198 B
+config/asgi.py	198 B
+config/settings/__init__.py	18 B
+config/settings/base.py	4802 B
+config/settings/dev.py	198 B
+config/settings/prod.py	422 B
+Core package (14):
+
+core/apps.py (144 B)
+
+core/__init__.py + 11 subfolder __init__.py files
+
+11 subfolders: authentication/, rbac/, sites/, theming/, forms_engine/, workflow/, licensing/, module_registry/, audit/, notifications/, i18n/
+
+Modules package (5):
+
+modules/__init__.py
+
+modules/admin_portal/ + __init__.py + apps.py
+
+modules/profile/ + __init__.py + apps.py
+
+Runtime folders (9):
+
+templates/
+
+static/ (css/, js/, img/)
+
+media/ (with .gitkeep)
+
+backups/ (with .gitkeep)
+
+logs/ (with .gitkeep)
+
+locale/ (en/LC_MESSAGES/, ur/LC_MESSAGES/)
+
+Folder Structure After C1
+text
+C:\projects\ess\
+├── .env                    ✅
+├── .env.example            ✅
+├── .gitignore              ✅
+├── Dockerfile              ✅
+├── docker-compose.yml      ✅
+├── nginx.conf              ✅
+├── manage.py               ✅
+├── README.md               ✅
+├── requirements/           ✅
+│   ├── base.txt
+│   └── dev.txt
+├── config/                 ✅
+│   ├── __init__.py
+│   ├── urls.py
+│   ├── wsgi.py
+│   ├── asgi.py
+│   └── settings/
+│       ├── __init__.py
+│       ├── base.py
+│       ├── dev.py
+│       └── prod.py
+├── core/                   ✅
+│   ├── __init__.py
+│   ├── apps.py
+│   ├── authentication/
+│   ├── rbac/
+│   ├── sites/
+│   ├── theming/
+│   ├── forms_engine/
+│   ├── workflow/
+│   ├── licensing/
+│   ├── module_registry/
+│   ├── audit/
+│   ├── notifications/
+│   └── i18n/
+├── modules/                ✅
+│   ├── __init__.py
+│   ├── admin_portal/ (__init__.py, apps.py)
+│   └── profile/ (__init__.py, apps.py)
+├── templates/              ✅ (empty)
+├── static/                 ✅ (css/, js/, img/)
+├── media/                  ✅ (with .gitkeep)
+├── backups/                ✅ (with .gitkeep)
+├── logs/                   ✅ (with .gitkeep)
+└── locale/                 ✅ (en/LC_MESSAGES/, ur/LC_MESSAGES/)
+🔧 Fixes Applied During C1
+Issue	Fix
+Notepad added .txt to Dockerfile	Renamed Dockerfile.txt → Dockerfile
+Application label collision (auth appeared twice)	Renamed core/auth → core/authentication; updated INSTALLED_APPS in base.py
+Obsolete version: "3.9" warning in docker-compose	Removed version line
+✅ Verification (All Passed)
+Test	Command	Result
+Docker installed	docker --version	29.8.0 ✅
+Compose installed	docker compose version	v5.5.1 ✅
+DB container healthy	docker compose ps	Up (healthy) ✅
+Web container up	docker compose ps	Up ✅
+Nginx container up	docker compose ps	Up ✅
+Django health (direct)	curl http://localhost:8000/health/	{"status":"ok","app":"ess","version":"0.1.0"} ✅
+Django health (via Nginx)	curl http://localhost:8080/health/	{"status":"ok","app":"ess","version":"0.1.0"} ✅
+Security headers	Response headers	X-Frame-Options: DENY, X-Content-Type-Options: nosniff ✅
+🏗️ Architecture Now Live
+text
+┌─────────────────────────────────────────────────────────┐
+│  Browser (Win11)                                        │
+│    │                                                    │
+│    ├── http://localhost:8000/health/  → Django direct   │
+│    └── http://localhost:8080/health/  → Nginx → Django  │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+         │                              │
+         ▼                              ▼
+┌─────────────────┐         ┌──────────────────────┐
+│  ess_web        │         │  ess_nginx           │
+│  Django 5.0.9   │◄────────┤  (proxy)             │
+│  Port 8000      │         │  Port 80 → 8080      │
+└────────┬────────┘         └──────────────────────┘
+         │
+         ▼
+┌─────────────────┐
+│  ess_db         │
+│  PostgreSQL 16  │
+│  Port 5432      │
+│  (healthy)      │
+└─────────────────┘
+
+Docker network: ess_default
+Docker volumes: ess_pg_data, ess_media, ess_backups, ess_logs
+📊 C1 Metrics
+Metric	Value
+Files created	28
+Folders created	25+
+Build time (first)	~3 min
+Rebuild time (after fixes)	<1 min
+Containers	3 (db, web, nginx)
+Endpoints verified	2 (8000, 8080)
+Errors encountered	2 (fixed)
+Status	✅ Complete
+🛠️ Useful Commands Going Forward
+Command	Purpose
+docker compose up	Start (uses cached build)
+docker compose up --build	Rebuild + start (after code changes)
+docker compose down	Stop all
+docker compose down -v	Stop + delete data (careful!)
+docker compose ps	Show container status
+docker compose logs web	View web container logs
+docker compose logs -f web	Follow web logs (live)
+docker compose exec web bash	Shell into web container
+docker compose exec web python manage.py migrate	Run migrations
+docker compose exec web python manage.py createsuperuser	Create Django admin user
+docker compose exec db psql -U ess_user -d ess_db	Postgres shell
