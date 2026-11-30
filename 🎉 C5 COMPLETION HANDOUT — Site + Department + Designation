@@ -1,0 +1,104 @@
+🎉 C5 COMPLETION HANDOUT — Site + Department + Designation
+Status
+C5 — Site + Department + Designation models + migrations + seed data → ✅ COMPLETE & VERIFIED
+
+Files Created (4)
+File	Lines	Purpose
+core/sites/migrations/__init__.py	0	Package marker (enables migrations)
+core/sites/models.py	110	3 models: Site, Department, Designation (replaces C4 docstring stub)
+core/sites/admin.py	31	Django admin registration for all 3 models
+core/sites/migrations/0001_initial.py	~90	Auto-generated: 3 CreateModel + 2 AddConstraint
+core/sites/migrations/0002_seed_sites.py	~40	Hand-written data migration, idempotent via get_or_create
+Fixes Applied (1, environment)
+Docker daemon down → docker info showed the Linux engine pipe missing. Fixed by wsl --shutdown + manual Docker Desktop restart. No file/data loss.
+
+Verification Results (all green)
+#	Check	Result
+1	manage.py check	✅ no issues (0 silenced)
+2	makemigrations sites	✅ 0001_initial generated — 3 models, 2 constraints
+3	Migration file review	✅ FKs PROTECT, unique=True on Site.code, deleted_at nullable, constraint names match
+4	migrate (0001)	✅ Applying sites.0001_initial... OK
+5	\dt (psql)	✅ 13 tables — sites_site, sites_department, sites_designation present
+6	\d sites_department	✅ uniq_department_site_code UNIQUE (site_id, code), FK → sites_site(id)
+7	migrate (0002)	✅ Applying sites.0002_seed_sites... OK
+8	ORM Site.objects.count()	✅ 4 (FAC, HO, LAB, WH, ordered by code)
+9	Raw SQL SELECT ... FROM sites_site	✅ 4 rows, is_active=t, prefixes correct
+10	Idempotency re-run	✅ before=4 after=4 same=True
+11	Admin registry	✅ Site, Department, Designation registered
+12	/django-admin/ HTTP	✅ 302 (redirect to login)
+13	Browser admin check	✅ Sites=4, Departments=0, Designations=0, no errors
+Architecture Snapshot (post-C5)
+text
+core/sites/
+├── __init__.py
+├── apps.py                      (C4)
+├── models.py                    ← C5: Site / Department / Designation
+├── admin.py                     ← C5: 3 × @admin.register
+└── migrations/
+    ├── __init__.py              ← C5
+    ├── 0001_initial.py          ← C5: schema
+    └── 0002_seed_sites.py       ← C5: 4 sites (idempotent)
+DB state: 13 tables — 10 Django built-ins + 3 custom (sites_*).
+
+Model relationships:
+
+Site 1──N Department (PROTECT, related_name=departments)
+
+Site 1──N Designation (PROTECT, related_name=designations)
+
+Both children carry UniqueConstraint(site, code) — per-site unique codes.
+
+Seed data (permanent, re-runnable):
+
+text
+HO  | Head Office | HO  | prefix=HO
+FAC | Factory     | FAC | prefix=FAC
+WH  | Warehouse   | WH  | prefix=WH
+LAB | Laboratory  | LAB | prefix=LAB
+Metrics
+Code steps complete: 5 / 32 (~15.6%)
+
+Files created in C5: 5
+
+Files modified in C5: 1 (models.py — stub → real)
+
+Errors fixed in C5: 1 (Docker daemon, environmental)
+
+Total files in project: 57 (was 52 after C4)
+
+DB tables: 13 (was 10 after C3/C4)
+
+Frozen Decisions Honored
+✅ Soft delete only (deleted_at nullable, no custom managers yet — deferred to a later step)
+
+✅ Per-site unique codes on Department/Designation
+
+✅ Per-site employee_prefix (Topic B)
+
+✅ PROTECT on FKs (no cascade deletes)
+
+✅ Module isolation — all code in core/sites/, no cross-module imports
+
+✅ Nothing outside C5 scope was touched (no User/Role, no auth, no licensing, no views/templates/URLs)
+
+Next Step Preview — C6
+C6 — User + Role + Permission + RolePermission models + migrations (locked scope per Part 6.1):
+
+core/authentication/models.py: custom User model (extends AbstractUser, adds site FK, employee_id, phone, is_locked, etc. — exact fields per frozen Step 5 data model)
+
+core/rbac/models.py: Role, Permission, RolePermission, UserRole (multi-role per site)
+
+Migrations for both apps
+
+Django admin registration
+
+No auth flow, no login view (that's C7)
+
+⚠️ Important note for C6 planning: Django's AUTH_USER_MODEL must be set before any auth.User FK is introduced. We already have Django's auth_user table from C2's migrate. Swapping to a custom User model mid-project is a known Django pain point. In C6's plan I'll need to walk through the exact approach (likely: define custom User extending AbstractUser, set AUTH_USER_MODEL, and either reset the auth tables or use a fresh DB — I'll detail options and get your explicit approval before any destructive action).
+
+C5 closed. Progress tracker:
+
+Current Step: C6 / Next Step: C7 / Completed: C1, C2, C3, C4, C5
+
+Say the word and I'll present the C6 plan for approval (including the AUTH_USER_MODEL migration strategy options — this is the one C-step that needs extra care).
+
