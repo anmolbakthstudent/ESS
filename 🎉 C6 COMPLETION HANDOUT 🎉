@@ -1,0 +1,119 @@
+🎉 C6 COMPLETION HANDOUT 🎉
+1. Step Name and Status
+C6 — User + Role + Permission + RolePermission models + migrations → ✅ COMPLETE & VERIFIED
+
+AUTH_USER_MODEL Strategy: Option A (drop DB, fresh migrate with custom User) — APPROVED & EXECUTED
+
+2. Files Created (5)
+File	Purpose
+core/authentication/models.py	Custom User model (12 ESS fields, extends AbstractUser)
+core/authentication/admin.py	UserAdmin with ESS Profile + Security fieldsets
+core/rbac/models.py	Role, Permission, RolePermission, UserRole (4 models)
+core/rbac/admin.py	Admin registration for all 4 RBAC models
+core/authentication/migrations/0001_initial.py	Auto-generated (Create model User)
+core/rbac/migrations/0001_initial.py	Auto-generated (4 models + 3 constraints + indexes)
+3. Files Modified (1)
+File	Change
+config/settings/base.py	Added AUTH_USER_MODEL = "authentication.User" at line 57 (backup: base.py.bak3)
+4. Fixes Applied
+None required. Option A path was clean — no auth table conflicts, no fake-initial migration, no data loss (only 1 superuser existed, recreated in Step 20).
+
+5. Verification Results
+Check	Command	Result
+Pre-flight containers	docker compose ps	3 Up, db healthy ✅
+DB drop	docker compose down -v	4 volumes removed ✅
+User model anchors	Select-String models.py	8/8 anchors ✅
+RBAC model anchors	Select-String rbac/models.py	12/12 anchors ✅
+Settings insert	Select-String base.py	AUTH_USER_MODEL at line 57 ✅
+Admin registrations	Select-String admin.py	5 @admin.register ✅
+Makemigrations (dry)	--dry-run	2 migrations, correct models ✅
+Makemigrations (real)	makemigrations	Files written ✅
+Migrate	migrate	All OK, no errors ✅
+DB tables	psql \dt	17 tables ✅
+auth_user absent	psql \dt	Confirmed gone ✅
+Sites re-seeded	psql SELECT	4 rows (HO, FAC, WH, LAB) ✅
+Superuser (custom)	shell -c	root / login_field=root / is_superuser=True ✅
+Containers up	docker compose up -d	3 Up, db healthy ✅
+Admin endpoint	curl /django-admin/	302 ✅
+Browser admin	Manual login	✅ Login successful, 5 sections visible, root correct
+6. Architecture Snapshot
+text
+DB: ess_db (PostgreSQL 16)
+├── Django built-ins (7)
+│   ├── auth_group, auth_group_permissions, auth_permission
+│   ├── django_admin_log, django_content_type
+│   ├── django_migrations, django_session
+│   └── (auth_user REMOVED — replaced by custom)
+├── authentication (3)  ← C6
+│   ├── authentication_user          (custom User)
+│   ├── authentication_user_groups   (M2M inherited)
+│   └── authentication_user_user_permissions
+├── rbac (4)  ← C6
+│   ├── rbac_role
+│   ├── rbac_permission
+│   ├── rbac_role_permission
+│   └── rbac_user_role
+└── sites (3)  ← C5 (re-seeded)
+    ├── sites_site        (4 rows: HO, FAC, WH, LAB)
+    ├── sites_department  (0 rows)
+    └── sites_designation (0 rows)
+Total: 17 tables (was 13 before C6 — net +4 net after auth_user swap)
+
+7. Metrics
+Metric	Value
+Code steps complete	6 of 32 (~18.8%)
+DB tables	17
+Files created (this step)	6
+Files modified (this step)	1
+Total files created (C1–C6)	63
+Errors encountered	0 (cleanest step yet)
+Containers running	3 (db healthy, web, nginx)
+Health endpoints	Both working (8000, 8080)
+Django admin	Loads, root login works, 5 new sections
+8. Frozen Decisions Honored
+Decision	Status
+Custom User model per Step 5	✅ authentication_user table
+12 ESS User fields (login_field, site, employee_id, phone, is_locked, locked_until, failed_attempts, must_change_password, language, deleted_at)	✅ All present
+4 RBAC models per Step 5	✅ Role, Permission, RolePermission, UserRole
+Multi-role per site (Step 3 Topic C)	✅ UserRole.site nullable + unique constraint
+15 standard actions module.action format (Step 3 Topic D)	✅ Permission.module + Permission.action
+Soft delete only	✅ deleted_at on User and Role
+settings.AUTH_USER_MODEL reference	✅ Used in UserRole.user FK
+No -replace with backticks (C3 lesson)	✅ Here-string + line-array only
+One command at a time	✅ Followed throughout
+Explicit approval before destructive action	✅ "yes, drop it" confirmed before down -v
+9. Next Step Preview — C7
+C7 — Authentication: login, logout, session, hybrid password hash
+
+Per the build plan, C7 will:
+
+Create core/authentication/views.py — login, logout, dashboard redirect
+
+Create core/authentication/forms.py — LoginForm (uses login_field instead of username)
+
+Create core/authentication/urls.py — /login/, /logout/
+
+Wire config/urls.py to include auth URLs
+
+Create templates: templates/authentication/login.html (minimal — full UI in C10)
+
+Configure LOGIN_URL, LOGIN_REDIRECT_URL, LOGOUT_REDIRECT_URL in settings
+
+Hybrid AES-256 password hash — note: this is the most complex part; we'll likely start with Django's default PBKDF2 and layer AES-256 in a sub-step (or defer to a later C-step if the frozen spec allows — I'll flag this in the C7 plan for your approval)
+
+Verify: login flow works for root, failed login increments failed_attempts, session cookie set
+
+C7 will NOT do:
+
+No session timeout enforcement (C8)
+
+No lockout after 3 attempts (C8)
+
+No concurrent-session limit (C8)
+
+No i18n (C9)
+
+No full UI (C10)
+
+10. Ready to Continue?
+C6 is FROZEN. Say "next" (or "C7") and I'll present the full C7 plan for your approval — including the hybrid AES-256 decision point — before giving you the first command.
